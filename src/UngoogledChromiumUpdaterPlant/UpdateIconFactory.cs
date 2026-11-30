@@ -13,7 +13,7 @@ public enum UpdateIconKind
   /// <summary>A down arrow: the installer is being downloaded.</summary>
   Downloading,
 
-  /// <summary>A circular arrow: the installation is in progress.</summary>
+  /// <summary>A partly filled progress bar: the installation is in progress. It does not track actual progress.</summary>
   Installing
 }
 
@@ -151,26 +151,27 @@ public static class UpdateIconFactory
 
   private static void DrawInstallingBadge(Graphics graphics)
   {
-    const float arrowRadius = 9f;
-    const float startAngle = -60f;
-    const float sweepAngle = 270f;
+    using var track = CreateRoundedRectangle(new RectangleF(3f, 45f, 58f, 17f), 5f);
+    using var trackFill = new SolidBrush(Color.FromArgb(34, 34, 34));
+    using var outline = new Pen(Color.White, 2f);
+    graphics.FillPath(trackFill, track);
+    graphics.DrawPath(outline, track);
 
-    DrawProgressDisc(graphics);
-    using var arcPen = new Pen(Color.White, 4f);
-    graphics.DrawArc(arcPen, BadgeCenter - arrowRadius, BadgeCenter - arrowRadius, arrowRadius * 2, arrowRadius * 2, startAngle, sweepAngle);
+    using var bar = CreateRoundedRectangle(new RectangleF(7f, 49f, 34f, 9f), 2f);
+    using var barFill = new SolidBrush(Color.FromArgb(255, 152, 0));
+    graphics.FillPath(barFill, bar);
+  }
 
-    // Arrowhead at the end of the clockwise arc, pointing along the tangent.
-    double endAngle = (startAngle + sweepAngle) * Math.PI / 180;
-    var normal = new PointF((float)Math.Cos(endAngle), (float)Math.Sin(endAngle));
-    var tangent = new PointF(-normal.Y, normal.X);
-    var end = new PointF(BadgeCenter + arrowRadius * normal.X, BadgeCenter + arrowRadius * normal.Y);
-    var head = new[]
-    {
-      new PointF(end.X + tangent.X * 7f, end.Y + tangent.Y * 7f),
-      new PointF(end.X + normal.X * 6f, end.Y + normal.Y * 6f),
-      new PointF(end.X - normal.X * 6f, end.Y - normal.Y * 6f)
-    };
-    graphics.FillPolygon(Brushes.White, head);
+  private static GraphicsPath CreateRoundedRectangle(RectangleF bounds, float radius)
+  {
+    float diameter = radius * 2;
+    var path = new GraphicsPath();
+    path.AddArc(bounds.Left, bounds.Top, diameter, diameter, 180f, 90f);
+    path.AddArc(bounds.Right - diameter, bounds.Top, diameter, diameter, 270f, 90f);
+    path.AddArc(bounds.Right - diameter, bounds.Bottom - diameter, diameter, diameter, 0f, 90f);
+    path.AddArc(bounds.Left, bounds.Bottom - diameter, diameter, diameter, 90f, 90f);
+    path.CloseFigure();
+    return path;
   }
 
   [DllImport("user32.dll", CharSet = CharSet.Unicode)]
